@@ -111,6 +111,18 @@ The registration snapshot is `v0.3.0-aml.1`. See the code Full reconciliation, t
 
 </details>
 
+<details>
+<summary>Community architecture study by 木叶 (diagram in Chinese)</summary>
+
+木叶 traced how LMC-5 captures, consolidates and recalls memories. This independent
+study is reproduced with permission. The right-hand panel “Our local engineering
+layer” describes the illustrator’s private extensions, which are outside the
+scope of the upstream project.
+
+[![木叶’s diagram of the LMC-5 memory lifecycle and local extensions](docs/assets/community/muye-lmc5-architecture.png)](docs/assets/community/muye-lmc5-architecture.png)
+
+</details>
+
 ---
 
 [Architecture](docs/architecture.md) · [Project story](docs/KELIN.md) · [Credits](docs/credits.md) · [Contributing](CONTRIBUTING.md) · [Open-source and commercial licensing](LICENSING.md)

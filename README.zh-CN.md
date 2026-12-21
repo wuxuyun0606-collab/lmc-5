@@ -156,6 +156,16 @@ Sam 那条的 `active_fact` 是 `true`。Alice 那条还在，`active_fact` 变�
 
 </details>
 
+<details>
+<summary>社区架构图 · 木叶绘制</summary>
+
+木叶从代码出发，画出了 LMC-5 采集、整理和召回记忆的过程。这份独立解读经木叶授权收录。
+右侧「Our local engineering layer」一栏展示了绘图者自己的本地扩展，未包含在本仓库中。
+
+[![木叶绘制的 LMC-5 记忆生命周期与本地扩展图](docs/assets/community/muye-lmc5-architecture.png)](docs/assets/community/muye-lmc5-architecture.png)
+
+</details>
+
 ---
 
 [中文导览与安装自检](docs/LMC-5可分享导览与安装自检_20260702.md) · [五轴架构](docs/architecture.md) · [克霖的原文](docs/KELIN.md) · [鸣谢](docs/credits.md) · [参与贡献](CONTRIBUTING.md) · [开源与商业许可](LICENSING.md)
