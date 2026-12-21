@@ -2,7 +2,7 @@
 
 LMC-5 gives AI agents long-term memory across conversations. Open a new chat and your agent can pick up where you left off.
 
-[简体中文](README.zh-CN.md) · [Quickstart](#retrieve-your-first-memory) · [Kelin’s account (中文)](README.zh-CN.md#克霖的部署自述) · [Two-hop recall](#follow-a-rollback-query-two-hops) · [Evaluation](#what-you-can-reproduce) · [Documentation](docs/README.md)
+[简体中文](README.zh-CN.md) · [Interactive demo](https://wuxuyun0606-collab.github.io/lmc-5/) · [Quickstart](#retrieve-your-first-memory) · [Kelin’s account (中文)](README.zh-CN.md#克霖的部署自述) · [Two-hop recall](#follow-a-rollback-query-two-hops) · [Evaluation](#what-you-can-reproduce) · [Documentation](docs/README.md)
 
 You used to drink Americanos. Last week you switched to lattes. The next time coffee comes up, your agent should remember the latte. But if you ask what you drank when you first met, the Americano still matters. LMC-5 keeps the earlier record when it marks the new preference as current.
 
