@@ -8,15 +8,7 @@ Claude Code 的 UserPromptSubmit hook 在每条用户消息触发一次。
 参考实现：接 Claude Code hook 协议（stdin event JSON / stdout = additional context）。
 其他 agent runtime 改 main() 里的 IO 即可，recall + injection_text 的逻辑是通用的。
 
-集成（settings.json 节选）:
-    {
-      "hooks": {
-        "UserPromptSubmit": [{
-          "type": "command",
-          "command": "python -m extras.pgvector_backend.hooks.user_prompt_submit"
-        }]
-      }
-    }
+配置示例见 docs/HOOKS_AND_RECALL.md。
 """
 from __future__ import annotations
 
@@ -114,7 +106,7 @@ def recall_fusion_settings_from_env() -> dict:
         "output_mode": os.environ.get("LMC5_RECALL_OUTPUT", "flat"),
     }
 
-def build_pipeline_from_env():
+def build_pipeline_from_env(exclude_session_id: str | None = None):
     """从环境变量构造 RecallPipeline。
 
     自动按存在的环境变量装配通道（PG 优先）：
@@ -124,8 +116,8 @@ def build_pipeline_from_env():
       - 可选 LMC5_COLD_ARCHIVE_FALLBACK=1 接冷仓；只有暖层全空才开箱
       - DEEPSEEK/OPENAI key 或 VOYAGE rerank → rerank 通道
       - 永远读 perception cache 作为自发浮现通道
-      - graph_expand 默认 None（需要部署方按自家 schema 写 SQL，参考 docs/HOOKS_AND_RECALL.md）
-      - emotion_resonate 默认 None（需要部署方提供候选池 SQL）
+      - graph_expand 读取 lmc5_memory_relations 的有效关系
+      - emotion_resonate 从带 E 坐标的记忆中选取候选
     """
     import logging
     log = logging.getLogger("lmc5.hooks.user_prompt_submit")
@@ -170,8 +162,7 @@ def build_pipeline_from_env():
     if rerank is not None:
         log.info("rerank channel: enabled")
     else:
-        log.info("rerank channel: disabled (no DEEPSEEK/OPENAI/VOYAGE key); "
-                 "falling back to score sort")
+        log.info("rerank channel: disabled; using retrieval scores")
 
     # 自发浮现——读 cache
     cache_path = __import__("pathlib").Path(
@@ -199,7 +190,9 @@ def build_pipeline_from_env():
         except ValueError:
             literal_days = 30
         literal_search = rp_module.literal_raw_events_search_adapter(
-            pg, recent_days=literal_days
+            pg,
+            recent_days=literal_days,
+            exclude_session_id=exclude_session_id,
         )
 
     enable_raw_chunk = os.environ.get("LMC5_RAW_CHUNK_BRIDGE", "0").strip().lower()
@@ -227,7 +220,10 @@ def build_pipeline_from_env():
     return rp_module.RecallPipeline(
         vector_search=vector_search,
         fts_search=rp_module.fts_search_adapter(pg),
-        raw_events_search=rp_module.raw_events_search_adapter(pg),
+        raw_events_search=rp_module.raw_events_search_adapter(
+            pg,
+            exclude_session_id=exclude_session_id,
+        ),
         literal_search=literal_search,
         recent_raw_chunk_search=recent_raw_chunk_search,
         cold_archive_search=cold_archive_search,
@@ -259,7 +255,9 @@ def main() -> int:
         return 0
 
     try:
-        pipeline = build_pipeline_from_env()
+        pipeline = build_pipeline_from_env(
+            exclude_session_id=session_id or None
+        )
     except Exception as e:
         log.error("pipeline build failed: %s", e)
         return 0

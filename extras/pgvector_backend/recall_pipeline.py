@@ -1200,7 +1200,8 @@ def vector_search_adapter(
     """把 PgvectorStore 包成 vector_search callable。"""
     def call(query: str, top_k: int) -> list[RecallHit]:
         vec = query_embedder(query)
-        hits = store.search_vectors(query_vec=vec, owner_type=owner_type, top_k=top_k)
+        hits = store.search_vectors(query_vec=vec, owner_type=owner_type, top_k=top_k,
+                                    current_curated_only=(owner_type == "curated"))
         return [
             RecallHit(
                 source_id=h.owner_id,
@@ -1216,19 +1217,14 @@ def vector_search_adapter(
 
 
 def fts_search_adapter(conn, table: str = "lmc5_curated_memories"):
-    """PostgreSQL tsvector 全文检索适配器。需要表上有 content_tsv 列 + GIN 索引。
-
-    注意：调用方负责提供已建好 content_tsv 触发器的表；schema.sql 里没默认建
-    （tsvector 的语言配置因部署而异——'simple' 兼容多语种但不分词中文，'jieba'
-    需要安装 zhparser 等扩展）。
-    """
+    """Search the indexed content_tsv column supplied by schema.sql using simple tokens."""
     def call(query: str, top_k: int) -> list[RecallHit]:
         with conn.cursor() as cur:
             cur.execute(
                 f"SELECT id, title, content, "
                 f"  ts_rank(content_tsv, plainto_tsquery('simple', %s)) AS rank "
                 f"FROM {table} "
-                f"WHERE version_status='current' "
+                f"WHERE version_status='current' AND (fact_key IS NULL OR active_fact) "
                 f"  AND content_tsv @@ plainto_tsquery('simple', %s) "
                 f"ORDER BY rank DESC LIMIT %s",
                 (query, query, top_k),
@@ -1253,6 +1249,7 @@ def raw_events_search_adapter(
     table: str = "lmc5_raw_events",
     rank_normalizer: float = 12.0,
     recent_days: int = 90,
+    exclude_session_id: Optional[str] = None,
 ):
     """三层检索的兜底层 · 查 raw events journal 的 tsvector。
 
@@ -1266,6 +1263,15 @@ def raw_events_search_adapter(
     需要 lmc5_raw_events 表上有 content_tsv 列 + GIN 索引（schema.sql 提供）。
     """
     def call(query: str, top_k: int) -> list[RecallHit]:
+        exclude_clause = (
+            "  AND session_id IS DISTINCT FROM %s "
+            if exclude_session_id is not None
+            else ""
+        )
+        params = [query, query, str(recent_days)]
+        if exclude_session_id is not None:
+            params.append(exclude_session_id)
+        params.append(top_k)
         with conn.cursor() as cur:
             cur.execute(
                 f"SELECT id, role, content, "
@@ -1274,8 +1280,9 @@ def raw_events_search_adapter(
                 f"FROM {table} "
                 f"WHERE content_tsv @@ plainto_tsquery('simple', %s) "
                 f"  AND created_at >= NOW() - (%s || ' days')::interval "
+                f"{exclude_clause}"
                 f"ORDER BY rank DESC, created_at DESC LIMIT %s",
-                (query, query, str(recent_days), top_k),
+                tuple(params),
             )
             rows = cur.fetchall()
         return [
@@ -1301,6 +1308,7 @@ def literal_raw_events_search_adapter(
     max_content_chars: int = 240,
     include_neighbors: bool = True,
     neighbor_radius: int = 1,
+    exclude_session_id: Optional[str] = None,
 ):
     """Independent exact/literal search over raw events as source-neighborhood.
 
@@ -1317,14 +1325,24 @@ def literal_raw_events_search_adapter(
         if not terms:
             return []
         patterns = [f"%{term}%" for term in terms]
+        exclude_clause = (
+            "  AND session_id IS DISTINCT FROM %s "
+            if exclude_session_id is not None
+            else ""
+        )
+        params = [patterns, str(recent_days)]
+        if exclude_session_id is not None:
+            params.append(exclude_session_id)
+        params.append(top_k)
         with conn.cursor() as cur:
             cur.execute(
                 f"SELECT id, role, content, created_at, session_id "
                 f"FROM {table} "
                 f"WHERE content ILIKE ANY(%s) "
                 f"  AND created_at >= NOW() - (%s || ' days')::interval "
+                f"{exclude_clause}"
                 f"ORDER BY created_at DESC LIMIT %s",
-                (patterns, str(recent_days), top_k),
+                tuple(params),
             )
             rows = cur.fetchall()
 
@@ -1494,6 +1512,7 @@ def graph_expand_adapter(
                   AND mr.target_id != mr.source_id
                   AND mr.relation_type = ANY(%s)
                   AND cm.version_status = 'current'
+                  AND (cm.fact_key IS NULL OR cm.active_fact)
                   AND cm.source != ALL(%s)
                 UNION ALL
                 SELECT mr.source_id AS tid, mr.strength FROM {table_relations} mr
@@ -1504,6 +1523,7 @@ def graph_expand_adapter(
                   AND mr.source_id != mr.target_id
                   AND mr.relation_type = ANY(%s)
                   AND cm.version_status = 'current'
+                  AND (cm.fact_key IS NULL OR cm.active_fact)
                   AND cm.source != ALL(%s)
             ) t GROUP BY tid ORDER BY strength DESC
             """
@@ -1544,7 +1564,7 @@ def graph_expand_adapter(
             ids = [eid for eid, _ in expanded]
             cur.execute(
                 f"SELECT id, title, content FROM {table_curated} "
-                f"WHERE id = ANY(%s) AND version_status = 'current'",
+                f"WHERE id = ANY(%s) AND version_status = 'current' AND (fact_key IS NULL OR active_fact)",
                 (ids,),
             )
             detail = {int(r[0]): (r[1] or "", (r[2] or "")[:300]) for r in cur.fetchall()}
@@ -1616,7 +1636,7 @@ def emotion_resonate_adapter(
                 f"       resolved, protected, created_at, last_hit, category, source, "
                 f"       e_authored_by, e_initial_priority "
                 f"FROM {table_curated} "
-                f"WHERE version_status = 'current' "
+                f"WHERE version_status = 'current' AND (fact_key IS NULL OR active_fact) "
                 f"  AND category = ANY(%s) "
                 f"  AND (resolved IS NULL OR resolved = false) "
                 f"  AND valence IS NOT NULL AND arousal IS NOT NULL "

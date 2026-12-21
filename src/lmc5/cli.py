@@ -8,6 +8,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .atom_quality import build_atom_quality_report
 from .consolidation import consolidate_events
 from .fact_evolution import run_z_audit
@@ -241,6 +242,14 @@ def cmd_vectors(args: argparse.Namespace) -> None:
 
 
 def cmd_recall(args: argparse.Namespace) -> None:
+    rerank = None
+    if args.reranker == "jev":
+        from .jev import jev_reranker
+
+        try:
+            rerank = jev_reranker(lambda hit: f"{hit.record.title}\n{hit.record.content}")
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
     with MemoryStore(args.db) as store:
         store.init()
         rows = store.recall(
@@ -251,6 +260,7 @@ def cmd_recall(args: argparse.Namespace) -> None:
             entity_boost=not args.no_entity_boost,
             temporal_boost=not args.no_temporal_boost,
             trace=not args.no_trace,
+            rerank=rerank,
         )
     _print_json(rows)
 
@@ -403,6 +413,7 @@ def cmd_export(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="LMC-5 reference memory CLI")
+    parser.add_argument("--version", action="version", version=f"lmc5 {__version__}")
     parent = argparse.ArgumentParser(add_help=False)
     parent.add_argument("--db", default="lmc5.sqlite", help="SQLite database path")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -553,6 +564,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_recall = sub.add_parser("recall", parents=[parent], help="recall memories by text query")
     p_recall.add_argument("query")
+    p_recall.add_argument("--reranker", choices=["jev"], help="rerank candidates with TypeSafe JEV")
     p_recall.add_argument("--limit", type=int, default=5)
     p_recall.add_argument(
         "--no-relations",

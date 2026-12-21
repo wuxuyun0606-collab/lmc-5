@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- Added a [maintainer release checklist](docs/RELEASE.md) and a [paired public-data retrieval pilot](eval/LOCOMO.md).
+
+## 0.3.0 — 2026-11-22
+
+- The package and CLI report their version through `lmc5.__version__` and `lmc5 --version`. CI builds a wheel and source distribution and verifies a write and recall from an isolated wheel installation.
+- Added the offline [Y and Z comparisons](https://github.com/wuxuyun0606-collab/lmc-5/tree/v0.3.0/eval) and quickstart seed replay. The AML adapter guide records the service closure and the scope of the competition retriever.
+- Preserved repeat message occurrences across distinct writes. The AML adapter commits each Add batch with its request receipt, and PostgreSQL vector recall checks current-fact eligibility.
+
+[Tagged source](https://github.com/wuxuyun0606-collab/lmc-5/tree/v0.3.0) · [Merge CI](https://github.com/wuxuyun0606-collab/lmc-5/actions/runs/45017426267)
+
+### Deployment and recall
+
+- SQLite recall accepts `--reranker jev`. The PostgreSQL prompt hook accepts `LMC5_RERANKER=jev`. Both use the optional TypeSafe adapter. [Setup and data sent](docs/JEV.md)
+- The PostgreSQL schema creates the curated full-text column and its GIN index. Session-end transcript archival rolls back the batch on a failed write.
+- The prompt hook excludes raw events from the active session in keyword and literal searches.
+- The SQLite seed includes primary-agent E authorship. The quickstart checks the import count and retrieves a sample decision. Building the package requires setuptools 77.0.3 or newer.
+- Added the [AML version table](extras/aml/README.md#version-and-source-correspondence) and [documentation index](docs/README.md).
+
+### Licensing
+
+- **0.3.0 license transition.** Public releases from 0.3.0 onward use
+  `AGPL-3.0-or-later`, with separate commercial licensing available for
+  proprietary use. Releases through `v0.2.0` remain under their original MIT
+  License; the change does not revoke prior grants.
+- Added `LICENSING.md`, `COMMERCIAL-LICENSE.md`, and `NOTICE`, plus contributor
+  safeguards for future dual licensing.
+
 ### Added
 - **Primary-agent E-axis authorship.** E content now records
   `e_authored_by` and `e_initial_priority`. The primary/user-facing agent
@@ -70,6 +97,13 @@
   - `EAxisProposalDispatcher` routes suggestions to a review queue.
   - Direct E write-back and automated `backfill_e_axis()` are disabled.
   - `NightDream` and `DreamRunner` no longer expose automatic E-write steps.
+
+## 0.3.0-aml.1 — public AML serving snapshot
+
+- Published the deployed AML Add/Search HTTP service and TypeSafe JEV bridge under `extras/aml`.
+- Included transactional rerank budgeting, explicit ledger administration, portable startup configuration, systemd template, and third-party disclosure.
+- Added synthetic loopback acceptance tests for auth, idempotency, isolation, top-50 limits, paid-receipt accounting, and fallback; no evaluation datasets or credentials are distributed.
+- Preserved deployed algorithm function/class bodies; parameterized private runtime paths and account configuration. This tag identifies the serving snapshot; it does not enable every optional core feature.
 
 ## 0.2.0 — XYZEM completion: production reference impl + pipe layer
 
@@ -143,12 +177,7 @@ production impl alongside it.
 
 ### Status
 
-The `extras/pgvector_backend/` subpackage is **alpha**. See
-[extras/pgvector_backend/README.md](extras/pgvector_backend/README.md) for
-what works end-to-end vs what is deployment-specific (graph_expand and
-emotion_resonate need your relation/candidate-pool SQL) vs what is not yet
-covered (integration tests against a real PG, performance benchmarks,
-automated embedder migration).
+For the current integration and test coverage, see [PostgreSQL alpha status](extras/pgvector_backend/README.md#alpha-status). The historical `v0.2.0` tag and mainline commit `bff063c` have identical file trees.
 
 ## 0.1.0
 
