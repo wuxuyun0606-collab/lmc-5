@@ -1,0 +1,1447 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LMC-5 · Living Memory Coordinate-5 — Interactive Explorer</title>
+  <meta name="description" content="Five-axis memory architecture for long-running LLM agents. A fact needs a period of validity. An experience needs an author. Not another vector DB." />
+  <meta property="og:title" content="LMC-5 · Living Memory Coordinate-5" />
+  <meta property="og:description" content="Five-axis memory architecture for long-running LLM agents. Not another vector DB." />
+  <meta property="og:type" content="website" />
+  <link rel="canonical" href="https://wuxuyun0606-collab.github.io/lmc-5/" />
+  <meta property="og:url" content="https://wuxuyun0606-collab.github.io/lmc-5/" />
+  <meta property="og:image" content="https://wuxuyun0606-collab.github.io/lmc-5/og-preview.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta property="og:image:alt" content="LMC-5 layers for episodes, relations, fact validity, authored experience and overnight consolidation." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    :root {
+      --paper: #f4f0e7;
+      --paper-deep: #ebe5d8;
+      --card: #fffcf5;
+      --ink: #212820;
+      --ink-soft: #444c43;
+      --ink-muted: #687066;
+      --border: #d5cebe;
+      --border-strong: #b9b19f;
+      --accent: #ad4d31;
+      --accent-soft: #f6e6df;
+      --pine: #344537;
+      --pine-soft: #e6ece6;
+      --axis-x: #fffcf5;
+      --axis-y: #d9d1bd;
+      --axis-z: #b5bda8;
+      --axis-e: #d3a085;
+      --axis-m: #72816d;
+      --radius: 14px;
+      --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+      --sans: "Helvetica Neue", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .dot-bg {
+      background-image: radial-gradient(rgba(158, 154, 139, 0.45) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(244, 240, 231, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-size: 1.15rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .brand span {
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: 0.92rem;
+      color: var(--ink-soft);
+      letter-spacing: 0;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.9rem;
+    }
+    .nav-links a { color: var(--ink-soft); font-weight: 500; white-space: nowrap; }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+    .nav-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--pine);
+      color: var(--card) !important;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-cta:hover { background: #263429; }
+
+    /* Layout Container */
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 42px;
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: var(--accent);
+      display: inline-block;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2.8rem, 6vw, 4.4rem);
+      line-height: 0.96;
+      letter-spacing: -0.045em;
+      color: var(--ink);
+    }
+    .hero-sub {
+      font-family: var(--serif);
+      font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+      color: var(--ink-soft);
+      margin: 12px 0 18px;
+    }
+    .accent-rule {
+      height: 2px;
+      background: var(--border);
+      position: relative;
+      margin: 18px 0 22px;
+      max-width: 460px;
+    }
+    .accent-rule::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: -1px;
+      width: 64px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+    .thesis {
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      color: var(--ink);
+      margin: 0 0 10px;
+    }
+    .thesis em { color: var(--ink); }
+    .hero-lead {
+      color: var(--ink-soft);
+      font-size: 0.98rem;
+      margin: 0 0 24px;
+      max-width: 56ch;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: var(--pine);
+      color: var(--card);
+    }
+    .btn-primary:hover { background: #263429; text-decoration: none; }
+    .btn-secondary {
+      background: var(--card);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover { border-color: var(--pine); text-decoration: none; }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--ink-soft);
+    }
+    .pill.dark {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: var(--card);
+    }
+
+    /* Hero interactive 5-axis card inspector */
+    .axis-deck {
+      background: var(--paper-deep);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .axis-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .axis-tab {
+      border: 1.5px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 6px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-align: center;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      background: var(--card);
+      color: var(--ink);
+    }
+    .axis-tab[data-axis="X"] { background: var(--axis-x); }
+    .axis-tab[data-axis="Y"] { background: var(--axis-y); }
+    .axis-tab[data-axis="Z"] { background: var(--axis-z); }
+    .axis-tab[data-axis="E"] { background: var(--axis-e); color: #36231a; }
+    .axis-tab[data-axis="M"] { background: var(--axis-m); color: #fffdf5; }
+    .axis-tab.active {
+      border-color: var(--ink);
+      box-shadow: 0 4px 12px rgba(33, 40, 32, 0.16);
+      transform: translateY(-2px);
+    }
+    .axis-detail {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      min-height: 224px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .axis-detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .axis-detail h3 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: var(--ink);
+    }
+    .axis-badge {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      color: var(--ink-soft);
+    }
+    .axis-detail p {
+      margin: 0 0 12px;
+      font-size: 0.93rem;
+      color: var(--ink-soft);
+    }
+    .axis-fail {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.86rem;
+      color: #5b2818;
+    }
+    .axis-fail strong { color: var(--accent); }
+
+    /* Section chrome */
+    section.block {
+      padding: 36px 0;
+      border-top: 1px solid var(--border);
+    }
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .sec-kicker {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      letter-spacing: -0.025em;
+    }
+    .sec-desc {
+      margin: 6px 0 0;
+      color: var(--ink-soft);
+      max-width: 66ch;
+      font-size: 0.96rem;
+    }
+
+    /* Lab Switcher */
+    .lab-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .lab-tab {
+      background: var(--card);
+      border: 1.5px solid var(--border-strong);
+      color: var(--ink-soft);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .lab-tab code {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      background: var(--paper);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--ink);
+    }
+    .lab-tab.active {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: var(--card);
+    }
+    .lab-tab.active code {
+      background: rgba(255, 252, 245, 0.18);
+      color: var(--card);
+    }
+
+    .lab-panel {
+      display: none;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .lab-panel.active { display: block; }
+
+    .lab-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .lab-grid > *,
+    .hero > *,
+    .compare-cols > *,
+    .eval-grid > * {
+      min-width: 0;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .chip-btn {
+      border: 1.5px solid var(--border-strong);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: left;
+    }
+    .chip-btn.active, .chip-btn.primary {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: var(--card);
+    }
+    .chip-btn.accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--card);
+    }
+    .chip-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Record Cards */
+    .record-list { display: flex; flex-direction: column; gap: 10px; }
+    .rec {
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      background: var(--paper);
+      transition: all 0.2s ease;
+      min-width: 0;
+    }
+    .rec.current {
+      background: #f2f6f0;
+      border-color: #7c9278;
+    }
+    .rec.superseded {
+      background: #f5f2eb;
+      border-style: dashed;
+      opacity: 0.78;
+    }
+    .rec.highlighted {
+      box-shadow: 0 0 0 2.5px var(--accent);
+      opacity: 1;
+    }
+    .rec-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      margin-bottom: 4px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      overflow-wrap: anywhere;
+    }
+    .rec-title {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--ink);
+      margin-bottom: 3px;
+      overflow-wrap: anywhere;
+    }
+    .rec-body {
+      font-size: 0.86rem;
+      color: var(--ink-soft);
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .tag {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .tag.live { background: #dce8d8; color: #244028; }
+    .tag.old { background: #e8e2d3; color: #5f5b52; }
+    .tag.protected { background: #344537; color: #fffcf5; }
+    .tag.fading { background: #f2dfd8; color: #8c371e; }
+    .tag.blocked { background: #f4dcd5; color: #8c371e; }
+
+    .result-box {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: #faf7f0;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .result-box h4 {
+      margin: 0 0 8px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .cli-box {
+      margin-top: 14px;
+      background: #212820;
+      color: #f4f0e7;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      max-width: 100%;
+      overflow-x: auto;
+      line-height: 1.55;
+      white-space: pre;
+    }
+    .cli-box .dim { color: #8d9a8b; }
+    .cli-box .hl { color: #e8a78e; }
+
+    /* Graph Lab SVG */
+    .graph-stage {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #efeae0;
+      padding: 10px;
+      overflow: hidden;
+    }
+    .graph-stage svg { width: 100%; height: auto; display: block; }
+    .g-node { cursor: pointer; transition: opacity 0.2s ease; }
+    .g-node rect { transition: fill 0.2s ease, stroke 0.2s ease, stroke-width 0.2s ease; }
+    .g-edge { transition: stroke 0.25s ease, stroke-width 0.25s ease, opacity 0.25s ease; }
+
+    /* E-axis comparison */
+    .compare-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .compare-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--paper);
+    }
+    .compare-card.enhanced {
+      background: #f5f7f3;
+      border-color: #7c9278;
+    }
+    .compare-card h4 { margin: 0 0 8px; font-size: 0.96rem; }
+    .quote-bubble {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--serif);
+      font-size: 0.95rem;
+      color: var(--ink);
+      margin: 10px 0;
+    }
+
+    /* M-axis slider */
+    .slider-bar {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--paper);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .slider-bar input[type="range"] {
+      flex: 1;
+      min-width: 180px;
+      accent-color: var(--accent);
+    }
+    .day-readout {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--pine);
+      min-width: 96px;
+    }
+    .meter-track {
+      height: 7px;
+      background: #e1dacb;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .meter-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    /* Eval & Quickstart */
+    .eval-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .eval-card {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .eval-num {
+      font-family: var(--mono);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--pine);
+      letter-spacing: -0.03em;
+      margin-bottom: 6px;
+    }
+    .eval-num.accent { color: var(--accent); }
+    .eval-card h4 { margin: 0 0 6px; font-size: 0.92rem; }
+    .eval-card p { margin: 0; font-size: 0.83rem; color: var(--ink-soft); }
+
+    .quickstart-box {
+      background: #212820;
+      color: #f4f0e7;
+      border-radius: 14px;
+      padding: 18px 20px;
+      position: relative;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      overflow-x: auto;
+      line-height: 1.65;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: #344537;
+      color: #fffcf5;
+      border: 1px solid #556a58;
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #435947; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 44px;
+      color: var(--ink-muted);
+      font-size: 0.86rem;
+    }
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .hero, .lab-grid, .compare-cols { grid-template-columns: 1fr; }
+      .eval-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav-links a:not(.nav-cta) { display: none; }
+    }
+    @media (max-width: 560px) {
+      .eval-grid { grid-template-columns: 1fr; }
+      .hero { padding: 32px 0 28px; }
+      .lab-panel { padding: 16px; }
+      .brand span { display: none; }
+      .topbar-inner { padding: 11px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">LMC-5 <span>Living Memory Coordinate-5</span></a>
+      <nav class="nav-links">
+        <a href="#labs">Interactive Labs</a>
+        <a href="#evaluation">Benchmarks</a>
+        <a href="#quickstart">Quickstart</a>
+        <a class="nav-cta" href="https://github.com/wuxuyun0606-collab/lmc-5" target="_blank" rel="noopener">GitHub Repo &rarr;</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Five-Axis Agent Memory · Open Source</div>
+        <h1>LMC-5</h1>
+        <p class="hero-sub">Living Memory Coordinate-5</p>
+        <div class="accent-rule"></div>
+        <p class="thesis">A fact needs a period of validity. <em>An experience needs an author.</em></p>
+        <p class="hero-lead">
+          Not another vector DB. LMC-5 gives long-running LLM agents five distinct coordinates so facts can evolve without erasing history, typed links survive two hops, experiences keep their first-person author, and overnight consolidation protects identity.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#labs">Try the 4 Interactive Labs</a>
+          <a class="btn btn-secondary" href="https://github.com/wuxuyun0606-collab/lmc-5" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+        <div class="pill-row">
+          <span class="pill">SQLite FTS5 + pgvector</span>
+          <span class="pill">Typed Two-Hop Graph</span>
+          <span class="pill dark">AML Cycle 2 · #9/89 (open-source text)</span>
+          <span class="pill">AGPL-3.0-or-later / Commercial</span>
+        </div>
+      </div>
+
+      <!-- Interactive 5-axis card inspector -->
+      <aside class="axis-deck dot-bg" aria-label="Five memory coordinates">
+        <div class="axis-tabs" role="tablist">
+          <button class="axis-tab active" data-axis="X" role="tab" aria-selected="true">X</button>
+          <button class="axis-tab" data-axis="Y" role="tab" aria-selected="false">Y</button>
+          <button class="axis-tab" data-axis="Z" role="tab" aria-selected="false">Z</button>
+          <button class="axis-tab" data-axis="E" role="tab" aria-selected="false">E</button>
+          <button class="axis-tab" data-axis="M" role="tab" aria-selected="false">M</button>
+        </div>
+        <div class="axis-detail" id="axisDetail"></div>
+      </aside>
+    </section>
+
+    <!-- Interactive Labs -->
+    <section id="labs" class="block">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Browser Simulation · Zero Install</div>
+          <h2>Explore how the five coordinates behave</h2>
+          <p class="sec-desc">
+            Every lab below mirrors the real contracts in the Python repository (client-side simulation for quick inspection; run the real SQLite reference core locally with minimal setup).
+          </p>
+        </div>
+      </div>
+
+      <div class="lab-tabs" role="tablist">
+        <button class="lab-tab active" data-lab="lab-z"><code>Z</code> Fact Validity &amp; History</button>
+        <button class="lab-tab" data-lab="lab-y"><code>Y</code> Typed Two-Hop Graph</button>
+        <button class="lab-tab" data-lab="lab-e"><code>E</code> Authored Experience</button>
+        <button class="lab-tab" data-lab="lab-m"><code>M</code> Overnight Metabolism</button>
+      </div>
+
+      <!-- LAB Z -->
+      <div id="lab-z" class="lab-panel active">
+        <div class="lab-grid">
+          <div>
+            <div class="control-group">
+              <button class="chip-btn active" id="zPresetCoffee">Preset: Americano &rarr; Latte</button>
+              <button class="chip-btn" id="zPresetOwner">Preset: Release Owner (Alice &rarr; Sam)</button>
+            </div>
+            <div class="control-group">
+              <button class="chip-btn accent" id="zBtnSupersede">Write Updated Fact (same fact_key)</button>
+              <button class="chip-btn" id="zBtnReset">Reset</button>
+            </div>
+            <div class="record-list" id="zRecordList"></div>
+          </div>
+
+          <div class="result-box">
+            <h4>Live Query Comparison</h4>
+            <div class="control-group">
+              <button class="chip-btn active" id="zQueryNow">Ask Current State</button>
+              <button class="chip-btn" id="zQueryPast">Ask Historical Question</button>
+            </div>
+            <div id="zQueryOutput"></div>
+            <div class="cli-box" id="zCliBox"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAB Y -->
+      <div id="lab-y" class="lab-panel">
+        <div class="lab-grid">
+          <div>
+            <div class="control-group">
+              <button class="chip-btn accent" id="yRunRecall">Run recall("rollback")</button>
+              <button class="chip-btn" id="yReset">Reset Graph</button>
+            </div>
+            <div class="graph-stage dot-bg">
+              <svg viewBox="0 0 600 360" id="yGraphSvg" role="img" aria-label="Two-hop typed relation graph">
+                <!-- Edges -->
+                <g id="yEdges" fill="none" stroke-linecap="round">
+                  <!-- Seed -> Hop1 -->
+                  <path id="edge-seed-hop1" class="g-edge" d="M 190 120 C 235 120, 235 72, 282 72" stroke="#8a9687" stroke-width="2.5"/>
+                  <text x="234" y="84" font-family="ui-monospace, monospace" font-size="11" fill="#344537" text-anchor="middle">same_topic 0.9</text>
+
+                  <!-- Hop1 -> Hop2 -->
+                  <path id="edge-hop1-hop2" class="g-edge" d="M 432 72 L 456 72 C 475 72, 475 155, 456 155 L 432 155" stroke="#8a9687" stroke-width="2.5"/>
+                  <text x="530" y="117" font-family="ui-monospace, monospace" font-size="11" fill="#344537" text-anchor="middle">same_event 0.8</text>
+
+                  <!-- Seed -> Review-only -->
+                  <path id="edge-seed-rev" class="g-edge" d="M 190 132 C 230 155, 235 215, 282 215" stroke="#c09b8d" stroke-width="2" stroke-dasharray="5 5"/>
+                  <text x="220" y="198" font-family="ui-monospace, monospace" font-size="10.5" fill="#8c371e" text-anchor="middle">supports (review)</text>
+
+                  <!-- Seed -> Weak -->
+                  <path id="edge-seed-weak" class="g-edge" d="M 160 154 C 160 225, 215 278, 282 278" stroke="#c09b8d" stroke-width="1.8" stroke-dasharray="4 5"/>
+                  <text x="180" y="256" font-family="ui-monospace, monospace" font-size="10.5" fill="#8c371e" text-anchor="middle">weak 0.2</text>
+
+                  <!-- Seed -> Superseded -->
+                  <path id="edge-seed-old" class="g-edge" d="M 105 154 L 105 278" stroke="#c09b8d" stroke-width="1.8" stroke-dasharray="4 5"/>
+                  <text x="56" y="220" font-family="ui-monospace, monospace" font-size="10.5" fill="#8c371e" text-anchor="middle">superseded</text>
+                </g>
+
+                <!-- Nodes -->
+                <g id="yNodes" font-family="Helvetica Neue, sans-serif">
+                  <g class="g-node" data-node="seed" transform="translate(22, 86)">
+                    <rect width="168" height="68" rx="10" fill="#fffcf5" stroke="#344537" stroke-width="2"/>
+                    <text x="12" y="22" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#ad4d31">HOP 0 · DIRECT HIT</text>
+                    <text x="12" y="40" font-size="12.5" font-weight="700" fill="#212820">Production rollback</text>
+                    <text x="12" y="56" font-size="12" fill="#444c43">policy (safety)</text>
+                  </g>
+
+                  <g class="g-node" data-node="hop1" transform="translate(282, 38)">
+                    <rect width="150" height="68" rx="10" fill="#fffcf5" stroke="#6c786a" stroke-width="1.8"/>
+                    <text x="12" y="22" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#344537">HOP 1 · ALLOWED</text>
+                    <text x="12" y="40" font-size="12.5" font-weight="700" fill="#212820">Verification</text>
+                    <text x="12" y="56" font-size="12" fill="#444c43">checklist</text>
+                  </g>
+
+                  <g class="g-node" data-node="hop2" transform="translate(282, 121)">
+                    <rect width="150" height="68" rx="10" fill="#fffcf5" stroke="#6c786a" stroke-width="1.8"/>
+                    <text x="12" y="22" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#344537">HOP 2 · RECOVERED</text>
+                    <text x="12" y="40" font-size="12.5" font-weight="700" fill="#212820">Incident</text>
+                    <text x="12" y="56" font-size="12" fill="#444c43">retrospective</text>
+                  </g>
+
+                  <g class="g-node" data-node="rev" transform="translate(282, 198)">
+                    <rect width="170" height="52" rx="9" fill="#f7ece8" stroke="#c39585" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <text x="12" y="20" font-family="ui-monospace, monospace" font-size="10" font-weight="700" fill="#8c371e">BLOCKED · REVIEW-ONLY</text>
+                    <text x="12" y="38" font-size="12" fill="#5c3a2e">Support claim (unaudited)</text>
+                  </g>
+
+                  <g class="g-node" data-node="weak" transform="translate(282, 260)">
+                    <rect width="170" height="52" rx="9" fill="#f7ece8" stroke="#c39585" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <text x="12" y="20" font-family="ui-monospace, monospace" font-size="10" font-weight="700" fill="#8c371e">BLOCKED · BELOW THRESHOLD</text>
+                    <text x="12" y="38" font-size="12" fill="#5c3a2e">Weak relation (0.2)</text>
+                  </g>
+
+                  <g class="g-node" data-node="old" transform="translate(22, 278)">
+                    <rect width="170" height="52" rx="9" fill="#f2eee4" stroke="#b0a795" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <text x="12" y="20" font-family="ui-monospace, monospace" font-size="10" font-weight="700" fill="#6b6457">BLOCKED · SUPERSEDED</text>
+                    <text x="12" y="38" font-size="12" fill="#5b574e">Old rollback notes</text>
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <div class="result-box">
+            <h4>Graph Recall Trace &amp; Node Inspector</h4>
+            <p style="margin:0 0 12px;font-size:0.87rem;color:var(--ink-soft);">
+              Mirrors <code>examples/two_hop_graph.py</code>. Notice that <strong>Incident retrospective</strong> never contains the word <code>rollback</code>, yet surfaces cleanly across two typed hops while all three invalid paths stay blocked. Click any node to inspect.
+            </p>
+            <div id="yInspector"></div>
+            <div class="cli-box"><span class="dim"># Reproduce the exact 6-node contract check locally:</span>
+PYTHONPATH=src python3 examples/two_hop_graph.py
+<span class="hl">OK: two-hop typed graph expansion is working</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAB E -->
+      <div id="lab-e" class="lab-panel">
+        <p style="margin:0 0 14px;font-size:0.93rem;color:var(--ink-soft);">
+          <strong>An experience needs an author.</strong> The agent that lived through a near-miss writes the E-axis record in its own words and sets its response tendency. Experiences never overwrite Z-axis facts, and revisions append a successor rather than mutating history.
+        </p>
+        <div class="control-group">
+          <button class="chip-btn accent" id="eAddSuccessor">Append Successor Experience (Keep Original Intact)</button>
+          <button class="chip-btn" id="eReset">Reset</button>
+        </div>
+        <div class="compare-cols">
+          <div class="compare-card">
+            <h4>Without E-Axis (Facts Only)</h4>
+            <p style="font-size:0.85rem;color:var(--ink-muted);margin:0;">User asks: “Can we push this hotfix on Friday at 5 PM?”</p>
+            <div class="quote-bubble">
+              “Sam owns releases now and the CI checks are green. Sure, let's deploy it right away.”
+            </div>
+            <p style="font-size:0.84rem;color:#7d341d;margin:0;">
+              <strong>What went wrong:</strong> Factually accurate, yet responds as casually as a routine deploy—forgetting the tension of the last near-miss rollback.
+            </p>
+          </div>
+
+          <div class="compare-card enhanced">
+            <h4>With E-Axis (Facts + Authored Experience)</h4>
+            <p style="font-size:0.85rem;color:var(--ink-muted);margin:0;">User asks: “Can we push this hotfix on Friday at 5 PM?”</p>
+            <div class="quote-bubble" id="eReplyBubble"></div>
+            <div class="record-list" id="eRecordList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAB M -->
+      <div id="lab-m" class="lab-panel">
+        <div class="slider-bar">
+          <span class="day-readout" id="mDayLabel">Day 1</span>
+          <input type="range" id="mDaySlider" min="1" max="90" value="1" aria-label="Days elapsed" />
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.85rem;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="mAuditToggle" checked />
+            Z-Axis Audit Completed (Gate for M)
+          </label>
+        </div>
+        <p id="mStatusNote" style="margin:0 0 14px;font-size:0.88rem;color:var(--ink-soft);"></p>
+        <div class="record-list" id="mCardList"></div>
+      </div>
+    </section>
+
+    <!-- Evaluation -->
+    <section id="evaluation" class="block">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Verified Numbers · Honest Scope</div>
+          <h2>What you can reproduce today</h2>
+          <p class="sec-desc">
+            “A memory architecture that cannot be falsified is just mythology with tables.” The SQLite core replay tests Y and Z; X ordering, E authorship quality, and long-horizon M retention belong to full multi-session deployments.
+          </p>
+        </div>
+      </div>
+
+      <div class="eval-grid">
+        <div class="eval-card">
+          <div>
+            <div class="eval-num accent">#9 / 89</div>
+            <h4>AML Cycle 2 (59.97)</h4>
+          </div>
+          <p>Open-source Textual Memory track. Synchronous competition entry; full X/Y/M consolidation lives in the production system.</p>
+        </div>
+        <div class="eval-card">
+          <div>
+            <div class="eval-num">0 / 4</div>
+            <h4>Stale Fact Bleed</h4>
+          </div>
+          <p>With shared <code>fact_key</code>, superseded values surfaced in top-5 at 0/4 checkpoints, down from 4/4 while keeping history intact.</p>
+        </div>
+        <div class="eval-card">
+          <div>
+            <div class="eval-num">2 / 2</div>
+            <h4>Two-Hop Recovery</h4>
+          </div>
+          <p>Indirect targets recovered rose from 0/2 to 2/2 on the hand-built graph (3 of 10 returned rows were unrelated; documented transparently).</p>
+        </div>
+        <div class="eval-card">
+          <div>
+            <div class="eval-num">8,337</div>
+            <h4>7&times;24 Live Deployment</h4>
+          </div>
+          <p>Kelin’s private 5 a.m. nightly deployment reported 8,337 memories and 13,456 links on 11 Nov 2026 (private data, disclosed as non-independently-verifiable).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quickstart -->
+    <section id="quickstart" class="block">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Python 3.9+ · SQLite FTS5</div>
+          <h2>Retrieve your first memory locally</h2>
+          <p class="sec-desc">Zero external database required for the SQLite reference core. Optional PostgreSQL/pgvector backend and TypeSafe JEV reranker live in <code>extras/</code>.</p>
+        </div>
+      </div>
+
+      <div class="quickstart-box">
+        <button class="copy-btn" id="copyQuickstart">Copy</button>
+        <pre id="quickstartCode" style="margin:0;">git clone https://github.com/wuxuyun0606-collab/lmc-5.git
+cd lmc-5
+python3 -m venv .venv &amp;&amp; . .venv/bin/activate
+python -m pip install .
+
+# Import seed memories and run your first recall
+lmc5 import-jsonl --db demo.sqlite examples/seed.jsonl
+lmc5 recall --db demo.sqlite rollback
+
+# Run the 6-node typed two-hop graph contract check
+PYTHONPATH=src python3 examples/two_hop_graph.py</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div>
+        <strong>LMC-5 · Living Memory Coordinate-5</strong> — Five-coordinate design by BlueBlue · Open-source implementation by Gu Chen (顾琛) · Deployment account by Kelin (克霖).
+      </div>
+      <div>
+        <a href="https://github.com/wuxuyun0606-collab/lmc-5" target="_blank" rel="noopener">GitHub</a> ·
+        <a href="https://github.com/wuxuyun0606-collab/lmc-5/blob/main/docs/architecture.md" target="_blank" rel="noopener">Architecture</a> ·
+        <a href="https://github.com/wuxuyun0606-collab/lmc-5/blob/main/LICENSING.md" target="_blank" rel="noopener">AGPL-3.0-or-later / Commercial</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // 1. Hero 5-Axis Card Deck
+    const AXES = {
+      X: {
+        title: "X · Episode Timeline",
+        badge: "When it happens",
+        body: "Groups memories into ordered threads so a rollback decision and the next day's retrospective remain parts of one continuous episode.",
+        fail: "Across sessions, retrieval pulls two isolated passages and misses that they describe the same incident."
+      },
+      Y: {
+        title: "Y · Typed Relation Graph",
+        badge: "When evidence connects",
+        body: "Explicit typed edges (same_topic, same_event) enable controlled two-hop expansion while blocking review-only, weak, and superseded links.",
+        fail: "A search for 'rollback' misses the incident retrospective that never mentions the word 'rollback'."
+      },
+      Z: {
+        title: "Z · Fact Validity",
+        badge: "When a fact changes",
+        body: "Shared fact keys supersede outdated claims (active_fact: false) while keeping historical truth intact for past-tense queries.",
+        fail: "An exact keyword hit from last month routes today's release sign-off to the wrong owner."
+      },
+      E: {
+        title: "E · Authored Experience",
+        badge: "When a lesson shapes tone",
+        body: "First-person reflections signed by the agent that lived them. Changes how cautiously the agent responds without altering Z-axis facts.",
+        fail: "The agent remembers every fact of an outage and still answers a risky deploy request casually."
+      },
+      M: {
+        title: "M · Overnight Metabolism",
+        badge: "As time passes",
+        body: "Scheduled consolidation lets repetitive logs fade while reinforcing key lessons and strictly protecting identity anchors (only after Z audit).",
+        fail: "Routine logs crowd out critical context—or uncontrolled auto-mutation turns memory into a haunted filing cabinet."
+      }
+    };
+
+    const axisDetailEl = document.getElementById("axisDetail");
+    function renderAxis(key) {
+      const a = AXES[key];
+      document.querySelectorAll(".axis-tab").forEach(btn => {
+        const active = btn.dataset.axis === key;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      axisDetailEl.innerHTML = `
+        <div>
+          <div class="axis-detail-head">
+            <h3>${a.title}</h3>
+            <span class="axis-badge">${a.badge}</span>
+          </div>
+          <p>${a.body}</p>
+        </div>
+        <div class="axis-fail"><strong>Without ${key}:</strong> ${a.fail}</div>
+      `;
+    }
+    document.querySelectorAll(".axis-tab").forEach(btn => {
+      btn.addEventListener("click", () => renderAxis(btn.dataset.axis));
+    });
+    renderAxis("X");
+
+    // 2. Lab Switcher
+    document.querySelectorAll(".lab-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        const id = tab.dataset.lab;
+        document.querySelectorAll(".lab-tab").forEach(t => t.classList.toggle("active", t === tab));
+        document.querySelectorAll(".lab-panel").forEach(p => p.classList.toggle("active", p.id === id));
+      });
+    });
+
+    // 3. LAB Z: Fact Validity
+    const Z_PRESETS = {
+      coffee: {
+        factKey: "user.preference.coffee",
+        oldTitle: "Drinks Americanos",
+        oldContent: "User prefers iced Americano in the morning.",
+        oldDate: "2026-06-03",
+        newTitle: "Switched to lattes",
+        newContent: "Last week user switched from Americanos to oat lattes.",
+        newDate: "2026-12-14",
+        qNow: "What coffee should I suggest today?",
+        qPast: "What did I drink when we first met?",
+        cliOld: 'lmc5 add --db demo.sqlite --fact-key user.preference.coffee --title "Drinks Americanos" --content "Prefers Americanos."',
+        cliNew: 'lmc5 add --db demo.sqlite --fact-key user.preference.coffee --title "Switched to lattes" --content "Switched to lattes last week."'
+      },
+      owner: {
+        factKey: "release.owner",
+        oldTitle: "Alice owns releases",
+        oldContent: "Alice owns production releases and called the last rollback.",
+        oldDate: "2026-10-12",
+        newTitle: "Sam owns releases",
+        newContent: "Sam took over release sign-off ownership from Alice.",
+        newDate: "2026-12-01",
+        qNow: "Who signs off on releases today?",
+        qPast: "Who owned releases during the October rollback?",
+        cliOld: 'lmc5 add --db demo.sqlite --fact-key release.owner --title "Release owner" --content "Alice owns releases."',
+        cliNew: 'lmc5 add --db demo.sqlite --fact-key release.owner --title "Release owner" --content "Sam owns releases."'
+      }
+    };
+    let zState = { preset: "coffee", updated: false, mode: "now" };
+
+    function renderLabZ() {
+      const p = Z_PRESETS[zState.preset];
+      document.getElementById("zPresetCoffee").classList.toggle("active", zState.preset === "coffee");
+      document.getElementById("zPresetOwner").classList.toggle("active", zState.preset === "owner");
+      document.getElementById("zQueryNow").classList.toggle("active", zState.mode === "now");
+      document.getElementById("zQueryPast").classList.toggle("active", zState.mode === "past");
+      document.getElementById("zBtnSupersede").disabled = zState.updated;
+
+      const records = [
+        {
+          id: "#1",
+          title: p.oldTitle,
+          content: p.oldContent,
+          date: p.oldDate,
+          active: !zState.updated
+        }
+      ];
+      if (zState.updated) {
+        records.push({
+          id: "#2",
+          title: p.newTitle,
+          content: p.newContent,
+          date: p.newDate,
+          active: true
+        });
+      }
+
+      const highlightId = zState.mode === "now" ? (zState.updated ? "#2" : "#1") : "#1";
+      document.getElementById("zRecordList").innerHTML = records.map(r => `
+        <div class="rec ${r.active ? "current" : "superseded"} ${r.id === highlightId ? "highlighted" : ""}">
+          <div class="rec-top">
+            <span>${r.id} · fact_key=${p.factKey} · ${r.date}</span>
+            <span class="tag ${r.active ? "live" : "old"}">active_fact: ${r.active}</span>
+          </div>
+          <div class="rec-title">${r.title}</div>
+          <p class="rec-body">${r.content}</p>
+        </div>
+      `).join("");
+
+      const question = zState.mode === "now" ? p.qNow : p.qPast;
+      let answerHtml = "";
+      if (!zState.updated) {
+        answerHtml = `<p style="margin:0 0 8px;"><strong>Query:</strong> ${question}</p>
+          <p style="margin:0;font-size:0.9rem;color:var(--ink-soft);">Only record <code>#1</code> exists (<code>active_fact: true</code>). Click <strong>Write Updated Fact</strong> on the left to observe Z-axis superseding.</p>`;
+      } else if (zState.mode === "now") {
+        answerHtml = `<p style="margin:0 0 8px;"><strong>Query:</strong> ${question}</p>
+          <p style="margin:0;font-size:0.9rem;color:#244028;"><strong>Returned:</strong> Record <code>#2</code> (<em>${p.newTitle}</em>). Live recall filters to <code>active_fact = true</code> — zero stale bleed from <code>#1</code>.</p>`;
+      } else {
+        answerHtml = `<p style="margin:0 0 8px;"><strong>Query:</strong> ${question}</p>
+          <p style="margin:0;font-size:0.9rem;color:#5b2818;"><strong>Returned:</strong> Preserved historical record <code>#1</code> (<em>${p.oldTitle}</em>, <code>active_fact: false</code>). Because LMC-5 never overwrites the original row, past context stays intact.</p>`;
+      }
+      document.getElementById("zQueryOutput").innerHTML = answerHtml;
+
+      document.getElementById("zCliBox").innerHTML = `<span class="dim"># Equivalent SQLite CLI commands</span>\n${p.cliOld}${zState.updated ? `\n<span class="hl">${p.cliNew}</span>\nlmc5 list --db demo.sqlite` : ""}`;
+    }
+
+    document.getElementById("zPresetCoffee").addEventListener("click", () => { zState = { preset: "coffee", updated: false, mode: "now" }; renderLabZ(); });
+    document.getElementById("zPresetOwner").addEventListener("click", () => { zState = { preset: "owner", updated: false, mode: "now" }; renderLabZ(); });
+    document.getElementById("zBtnSupersede").addEventListener("click", () => { zState.updated = true; renderLabZ(); });
+    document.getElementById("zBtnReset").addEventListener("click", () => { zState.updated = false; zState.mode = "now"; renderLabZ(); });
+    document.getElementById("zQueryNow").addEventListener("click", () => { zState.mode = "now"; renderLabZ(); });
+    document.getElementById("zQueryPast").addEventListener("click", () => { zState.mode = "past"; renderLabZ(); });
+    renderLabZ();
+
+    // 4. LAB Y: Two-Hop Graph
+    const Y_NODES = {
+      seed: {
+        title: "Seed: production rollback policy",
+        status: "RETRIEVED (Hop 0 · Direct Match)",
+        tagClass: "live",
+        text: "Before production deployment, prepare rollback and blast-radius checks.",
+        meta: "thread=safety · category=policy · risk_level=high · lexical hit on 'rollback'"
+      },
+      hop1: {
+        title: "Hop 1: verification checklist",
+        status: "RETRIEVED (Hop 1 · same_topic 0.9)",
+        tagClass: "live",
+        text: "After risky changes, verify logs, metrics, and user-facing behavior.",
+        meta: "thread=engineering · category=checklist · expanded from Seed via same_topic (strength 0.9)"
+      },
+      hop2: {
+        title: "Hop 2: incident retrospective",
+        status: "RETRIEVED (Hop 2 · same_event 0.8)",
+        tagClass: "live",
+        text: "Retrospectives should connect the original policy to the verification result.",
+        meta: "thread=engineering · category=review · NEVER mentions 'rollback', yet cleanly recovered via Hop 1"
+      },
+      rev: {
+        title: "Blocked: review-only support claim",
+        status: "EXCLUDED (Edge type 'supports' is review-only)",
+        tagClass: "blocked",
+        text: "A support claim may be useful evidence, but it needs audit before graph recall.",
+        meta: "relation=supports (strength 1.0) · blocked by typed relation policy"
+      },
+      weak: {
+        title: "Blocked: weak relation",
+        status: "EXCLUDED (Strength 0.2 below hop threshold)",
+        tagClass: "blocked",
+        text: "This memory is only loosely related and should not cross the hop threshold.",
+        meta: "relation=same_topic (strength 0.2) · filtered out to prevent graph sprawl"
+      },
+      old: {
+        title: "Blocked: superseded endpoint",
+        status: "EXCLUDED (Target status = superseded)",
+        tagClass: "old",
+        text: "Old rollback notes are preserved, but should not surface through live graph walk.",
+        meta: "relation=same_topic (strength 0.9) · preserved in archive, skipped in live recall"
+      }
+    };
+
+    let yTimers = [];
+    function clearYTimers() {
+      yTimers.forEach(t => clearTimeout(t));
+      yTimers = [];
+    }
+
+    function inspectYNode(id) {
+      const n = Y_NODES[id];
+      document.getElementById("yInspector").innerHTML = `
+        <div class="rec ${n.tagClass === "live" ? "current" : "superseded"}">
+          <div class="rec-top">
+            <span>node=${id}</span>
+            <span class="tag ${n.tagClass}">${n.status}</span>
+          </div>
+          <div class="rec-title">${n.title}</div>
+          <p class="rec-body">${n.text}</p>
+          <p style="margin:6px 0 0;font-family:var(--mono);font-size:0.74rem;color:var(--ink-muted);">${n.meta}</p>
+        </div>
+      `;
+    }
+
+    function setYVisual(step) {
+      const e1 = document.getElementById("edge-seed-hop1");
+      const e2 = document.getElementById("edge-hop1-hop2");
+      const setStroke = (el, active) => {
+        el.setAttribute("stroke", active ? "#ad4d31" : "#8a9687");
+        el.setAttribute("stroke-width", active ? "4" : "2.5");
+      };
+      setStroke(e1, step >= 1);
+      setStroke(e2, step >= 2);
+      document.querySelectorAll("#yNodes .g-node").forEach(g => {
+        const id = g.dataset.node;
+        const rect = g.querySelector("rect");
+        if (step === 0) {
+          g.style.opacity = "1";
+          if (id === "seed" || id === "hop1" || id === "hop2") rect.setAttribute("fill", "#fffcf5");
+        } else {
+          const hit = (id === "seed") || (id === "hop1" && step >= 1) || (id === "hop2" && step >= 2);
+          g.style.opacity = hit ? "1" : "0.52";
+          if (hit) rect.setAttribute("fill", id === "seed" ? "#f9eee8" : "#eaf2e7");
+        }
+      });
+    }
+
+    document.getElementById("yRunRecall").addEventListener("click", () => {
+      clearYTimers();
+      setYVisual(0);
+      inspectYNode("seed");
+      yTimers.push(setTimeout(() => { setYVisual(1); inspectYNode("hop1"); }, 420));
+      yTimers.push(setTimeout(() => { setYVisual(2); inspectYNode("hop2"); }, 920));
+    });
+    document.getElementById("yReset").addEventListener("click", () => {
+      clearYTimers();
+      setYVisual(0);
+      inspectYNode("seed");
+    });
+    document.querySelectorAll("#yNodes .g-node").forEach(g => {
+      g.addEventListener("click", () => {
+        clearYTimers();
+        inspectYNode(g.dataset.node);
+      });
+    });
+    inspectYNode("seed");
+
+    // 5. LAB E: Agent-Authored Experience
+    let eHasSuccessor = false;
+    function renderLabE() {
+      document.getElementById("eAddSuccessor").disabled = eHasSuccessor;
+      document.getElementById("eReplyBubble").textContent = eHasSuccessor
+        ? "“Sam owns releases now (Z). Last Friday's rollback taught me not to trust green CI alone without a canary check—and after we added automated rollback verification this week, let's confirm Sam is online and the canary script is armed before we ship.”"
+        : "“Sam owns releases now (Z), and CI is green. Before we push at 5 PM Friday, let's verify rollback ownership and blast-radius monitoring—last time we nearly shipped a silent regression.”";
+
+      const items = [
+        {
+          id: "E#1",
+          tag: eHasSuccessor ? "PREDECESSOR (IMMUTABLE)" : "ACTIVE EXPERIENCE",
+          cls: eHasSuccessor ? "old" : "live",
+          title: "Hesitation after near-miss Friday rollback",
+          author: "e_authored_by=agent · initial_priority=0.85",
+          tendency: "Response tendency: double-check blast radius and rollback owner before late-Friday releases."
+        }
+      ];
+      if (eHasSuccessor) {
+        items.push({
+          id: "E#2",
+          tag: "SUCCESSOR (APPENDED)",
+          cls: "live",
+          title: "Calibrated caution after canary script landed",
+          author: "e_authored_by=agent · supersedes=E#1 (original preserved)",
+          tendency: "Response tendency: verify canary script + on-call owner instead of blocking every Friday deploy."
+        });
+      }
+      document.getElementById("eRecordList").innerHTML = items.map(it => `
+        <div class="rec ${it.cls === "live" ? "current" : "superseded"}">
+          <div class="rec-top">
+            <span>${it.id} · ${it.author}</span>
+            <span class="tag ${it.cls}">${it.tag}</span>
+          </div>
+          <div class="rec-title">${it.title}</div>
+          <p class="rec-body">${it.tendency}</p>
+        </div>
+      `).join("");
+    }
+    document.getElementById("eAddSuccessor").addEventListener("click", () => { eHasSuccessor = true; renderLabE(); });
+    document.getElementById("eReset").addEventListener("click", () => { eHasSuccessor = false; renderLabE(); });
+    renderLabE();
+
+    // 6. LAB M: Overnight Metabolism
+    const M_CARDS = [
+      {
+        title: "User's name, preferences & hard boundaries",
+        category: "identity",
+        base: 100,
+        decay: 0,
+        protected: true,
+        note: "“A persona that forgets the user's name is worse than no persona.” Permanently immune to decay."
+      },
+      {
+        title: "Sam owns production releases (active Z-fact)",
+        category: "decision",
+        base: 94,
+        decay: 0.08,
+        protected: false,
+        note: "Reinforced by hits during active recall; remains high priority."
+      },
+      {
+        title: "Near-miss rollback lesson (agent-authored E-axis)",
+        category: "experience",
+        base: 88,
+        decay: 0.14,
+        protected: false,
+        note: "High initial priority keeps useful lessons accessible across months."
+      },
+      {
+        title: "Alice owned releases (superseded Z-fact)",
+        category: "archived",
+        base: 42,
+        decay: 0.25,
+        protected: false,
+        note: "Preserved for historical queries after Z-audit; stays out of default live recall."
+      },
+      {
+        title: "Routine status ping: 'deployment queue idle'",
+        category: "log",
+        base: 60,
+        decay: 0.82,
+        protected: false,
+        note: "Repetitive operational chatter fades smoothly so it never crowds out core memories."
+      }
+    ];
+
+    function renderLabM() {
+      const days = Number(document.getElementById("mDaySlider").value);
+      const nights = days - 1;
+      const zAudited = document.getElementById("mAuditToggle").checked;
+      document.getElementById("mDayLabel").textContent = `Day ${days}`;
+      document.getElementById("mStatusNote").innerHTML = zAudited
+        ? `Overnight consolidation active (<strong>${nights}</strong> ${nights === 1 ? "night" : "nights"} elapsed). Z-axis audit passed, so M-axis may fade routine logs while keeping <code>identity</code> protected. <em>Illustrative weights for this simulation.</em>`
+        : `<strong>M-axis cleanup paused:</strong> Z-axis audit has not identified current vs. superseded facts yet, so metabolism refuses to prune blindly. <em>Illustrative weights for this simulation.</em>`;
+
+      document.getElementById("mCardList").innerHTML = M_CARDS.map(c => {
+        const effDays = zAudited ? (days - 1) : 0;
+        const score = c.protected ? 100 : Math.max(8, Math.round(c.base - effDays * c.decay));
+        let tagText = "RETAINED";
+        let tagClass = "live";
+        let barColor = "#4e6b52";
+        if (c.protected) {
+          tagText = "PROTECTED · IDENTITY";
+          tagClass = "protected";
+          barColor = "#344537";
+        } else if (c.category === "archived") {
+          tagText = "HISTORICAL ARCHIVE";
+          tagClass = "old";
+          barColor = "#9e9686";
+        } else if (score < 32) {
+          tagText = "FADING / LOW PRIORITY";
+          tagClass = "fading";
+          barColor = "#ad4d31";
+        }
+        return `
+          <div class="rec ${c.protected ? "current" : (score < 32 ? "superseded" : "")}">
+            <div class="rec-top">
+              <span>category=${c.category} · illustrative retention ${score}%</span>
+              <span class="tag ${tagClass}">${tagText}</span>
+            </div>
+            <div class="rec-title">${c.title}</div>
+            <p class="rec-body">${c.note}</p>
+            <div class="meter-track"><div class="meter-fill" style="width:${score}%;background:${barColor};"></div></div>
+          </div>
+        `;
+      }).join("");
+    }
+    document.getElementById("mDaySlider").addEventListener("input", renderLabM);
+    document.getElementById("mAuditToggle").addEventListener("change", renderLabM);
+    renderLabM();
+
+    // 7. Copy Quickstart
+    document.getElementById("copyQuickstart").addEventListener("click", async (e) => {
+      const txt = document.getElementById("quickstartCode").textContent;
+      try {
+        await navigator.clipboard.writeText(txt);
+        e.target.textContent = "Copied!";
+        setTimeout(() => { e.target.textContent = "Copy"; }, 1600);
+      } catch {
+        e.target.textContent = "Select & Copy";
+      }
+    });
+  </script>
+</body>
+</html>
